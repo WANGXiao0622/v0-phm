@@ -20,15 +20,16 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-background flex">
       {/* 左侧主导航 */}
-      <aside className="w-60 flex-shrink-0 border-r border-border bg-card flex flex-col sticky top-0 h-screen">
+      <aside className="sticky top-0 flex h-screen w-14 flex-shrink-0 flex-col border-r border-border bg-card sm:w-60">
         <Link
           href="/workspace"
-          className="px-4 py-4 border-b border-border flex items-center gap-3"
+          aria-label="健康管理与性能监控平台"
+          className="flex items-center justify-center gap-3 border-b border-border px-1 py-4 sm:justify-start sm:px-4"
         >
           <div className="h-10 w-10 rounded-lg bg-primary flex items-center justify-center flex-shrink-0">
             <Activity className="h-6 w-6 text-primary-foreground" />
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 hidden sm:block">
             <h1 className="text-sm font-semibold text-foreground leading-tight text-balance">
               健康管理与性能监控平台
             </h1>
@@ -38,7 +39,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </Link>
 
-        <nav className="flex-1 p-3 space-y-1">
+        <nav className="flex flex-1 flex-col gap-1 p-2 sm:p-3">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active =
@@ -47,21 +48,23 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Link
                 key={item.id}
                 href={item.href}
-                className={`flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors ${
+                aria-label={item.name}
+                title={item.name}
+                className={`flex items-center justify-center gap-3 rounded-md px-2 py-2.5 text-sm font-medium transition-colors sm:justify-start sm:px-3 ${
                   active
                     ? "bg-primary text-primary-foreground"
                     : "text-muted-foreground hover:bg-accent hover:text-foreground"
                 }`}
               >
                 <Icon className="h-4 w-4 flex-shrink-0" />
-                {item.name}
+                <span className="hidden sm:inline">{item.name}</span>
               </Link>
             );
           })}
         </nav>
 
-        <div className="p-3 border-t border-border">
-          <p className="text-[11px] text-muted-foreground px-1 leading-relaxed">
+        <div className="hidden border-t border-border p-3 sm:block">
+          <p className="px-1 text-[11px] leading-relaxed text-muted-foreground">
             Aircraft Health Management &amp; Performance Monitoring System
           </p>
         </div>
