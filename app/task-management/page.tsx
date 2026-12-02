@@ -40,6 +40,7 @@ import {
   ArrowUp,
   ArrowDown,
   ArrowUpDown,
+  ChevronDown,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -253,6 +254,10 @@ const getSourceBadge = (source: string) => {
 export default function TaskManagementPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [activeTab, setActiveTab] = useState<"fault" | "model" | "other">("fault");
+  const [modelTasks, setModelTasks] = useState(modelTaskList);
+  const [expandedMonths, setExpandedMonths] = useState<Set<number>>(
+    () => new Set(modelTaskList.map((task) => Number(task.deadline.slice(5, 7))))
+  );
 
   // 新增型号任务对话框状态
   const [modelDialogOpen, setModelDialogOpen] = useState(false);
@@ -333,12 +338,45 @@ export default function TaskManagementPage() {
       return faultSort.dir === "asc" ? cmp : -cmp;
     });
 
-  const filteredModelTasks = modelTaskList.filter(
+  const filteredModelTasks = modelTasks.filter(
     (task) =>
       task.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
       task.taskName.includes(searchTerm) ||
       task.source.includes(searchTerm)
   );
+
+  const monthGroups = Array.from({ length: 12 }, (_, index) => index + 1).map((month) => {
+    const tasks = filteredModelTasks.filter(
+      (task) => Number(task.deadline.slice(5, 7)) === month
+    );
+    const completed = tasks.length > 0 && tasks.every((task) => task.status === "completed");
+    return { month, tasks, completed };
+  });
+  const timelineMonths = [
+    ...monthGroups.filter((group) => group.month < 6 && group.tasks.length > 0 && !group.completed).sort((a, b) => b.month - a.month),
+    ...monthGroups.filter((group) => group.month >= 6 && !group.completed).sort((a, b) => a.month - b.month),
+    ...monthGroups.filter((group) => group.completed).sort((a, b) => b.month - a.month),
+    ...monthGroups.filter((group) => group.month < 6 && group.tasks.length === 0).sort((a, b) => b.month - a.month),
+  ];
+
+  const toggleModelTaskStatus = (taskId: string) => {
+    setModelTasks((current) =>
+      current.map((task) =>
+        task.id === taskId
+          ? { ...task, status: task.status === "completed" ? "processing" : "completed" }
+          : task
+      )
+    );
+  };
+
+  const toggleMonth = (month: number) => {
+    setExpandedMonths((current) => {
+      const next = new Set(current);
+      if (next.has(month)) next.delete(month);
+      else next.add(month);
+      return next;
+    });
+  };
 
   const filteredOtherTasks = otherTaskList.filter(
     (task) =>
@@ -349,6 +387,18 @@ export default function TaskManagementPage() {
   const handleAddModelTask = () => {
     // 这里可以添加实际的任务创建逻辑
     console.log("新增型号任务:", newModelTask);
+    if (newModelTask.source && newModelTask.taskName && newModelTask.deadline) {
+      setModelTasks((current) => [
+        {
+          id: `M${Date.now()}`,
+          source: newModelTask.source,
+          taskName: newModelTask.taskName,
+          deadline: newModelTask.deadline,
+          status: "pending",
+        },
+        ...current,
+      ]);
+    }
     setModelDialogOpen(false);
     setNewModelTask({ source: "", taskName: "", deadline: "" });
   };
@@ -823,40 +873,97 @@ export default function TaskManagementPage() {
               </>
             )}
 
-            {/* 型号任务列表 */}
+            {/* 型号任务按月份纵向排列 */}
             {activeTab === "model" && (
-              <>
-                <div className="grid grid-cols-12 gap-2 px-4 py-2 bg-secondary/50 text-xs text-muted-foreground border-b border-border">
-                  <div className="col-span-2">任务来源</div>
-                  <div className="col-span-5">任务名</div>
-                  <div className="col-span-2">完成时间</div>
-                  <div className="col-span-2">状态</div>
-                  <div className="col-span-1">操作</div>
-                </div>
-                {filteredModelTasks.map((task) => (
-                  <div
-                    key={task.id}
-                    className="grid grid-cols-12 gap-2 px-4 py-3 text-sm border-b border-border hover:bg-secondary/30 transition-colors items-center"
-                  >
-                    <div className="col-span-2">{getSourceBadge(task.source)}</div>
-                    <div className="col-span-5 text-foreground">{task.taskName}</div>
-                    <div className="col-span-2 text-muted-foreground">{task.deadline}</div>
-                    <div className="col-span-2">{getStatusBadge(task.status)}</div>
-                    <div className="col-span-1">
-                      <Button variant="ghost" size="sm" className="h-7 px-2">
-                        详情
-                        <ChevronRight className="h-3 w-3 ml-1" />
-                      </Button>
-                    </div>
-                  </div>
-                ))}
+              <div className="space-y-0 px-4 py-2">
+                {timelineMonths.map(({ month, tasks, completed }, index) => {
+                  const expanded = expandedMonths.has(month);
+                  const pastMonth = month < 6;
+                  return (
+                    <section
+                      key={month}
+                      aria-label={`${month}月任务${completed ? "（已完成）" : ""}`}
+                      className={`relative border-b last:border-b-0 border-border/80 ${
+                        completed ? "bg-emerald-50/50" : pastMonth ? "bg-slate-50/70" : "bg-background"
+                      }`}
+                    >
+                      {index > 0 && <div className="absolute inset-x-0 top-0 h-px bg-border" />}
+                      <button
+                        type="button"
+                        onClick={() => toggleMonth(month)}
+                        aria-expanded={expanded}
+                        className="flex w-full items-center justify-between gap-3 py-3 text-left"
+                      >
+                        <span className="flex min-w-0 items-center gap-3">
+                          <span className={`flex h-9 w-12 shrink-0 items-center justify-center rounded-lg text-sm font-semibold ${
+                            completed ? "bg-emerald-100 text-emerald-700" : pastMonth ? "bg-slate-200 text-slate-600" : "bg-primary/10 text-primary"
+                          }`}>
+                            {month}月
+                          </span>
+                          <span className="flex flex-wrap items-center gap-2">
+                            <span className="text-sm font-semibold text-foreground">{month}月任务</span>
+                            {completed && (
+                              <Badge variant="outline" className="border-emerald-300 bg-emerald-50 text-emerald-700">
+                                <CheckCircle2 className="mr-1 h-3 w-3" />已完成 · 年末归档
+                              </Badge>
+                            )}
+                            <span className="text-xs text-muted-foreground">{tasks.length} 项</span>
+                          </span>
+                        </span>
+                        <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${expanded ? "rotate-180" : ""}`} />
+                      </button>
+
+                      {expanded && (
+                        <div className="grid gap-2 pb-4 pl-0 sm:pl-[60px]">
+                          {tasks.length > 0 ? tasks.map((task) => (
+                            <article
+                              key={task.id}
+                              className={`flex flex-col gap-3 rounded-xl border p-3 shadow-sm transition-colors sm:flex-row sm:items-center sm:justify-between ${
+                                task.status === "completed"
+                                  ? "border-emerald-200 bg-white/80"
+                                  : "border-border bg-card hover:border-primary/30"
+                              }`}
+                            >
+                              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                                <Badge variant="outline" className="shrink-0 font-mono text-[11px]">{task.id}</Badge>
+                                {getSourceBadge(task.source)}
+                                <span className={`text-sm ${task.status === "completed" ? "text-muted-foreground line-through" : "text-foreground"}`}>
+                                  {task.taskName}
+                                </span>
+                              </div>
+                              <div className="flex shrink-0 items-center gap-3 sm:justify-end">
+                                <span className="text-xs text-muted-foreground">截止 {task.deadline}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => toggleModelTaskStatus(task.id)}
+                                  aria-label={`${task.status === "completed" ? "重新打开" : "标记完成"}任务：${task.taskName}`}
+                                  className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                >
+                                  {getStatusBadge(task.status)}
+                                </button>
+                                <Button variant="ghost" size="sm" className="h-7 px-2">
+                                  详情
+                                  <ChevronRight className="ml-1 h-3 w-3" />
+                                </Button>
+                              </div>
+                            </article>
+                          )) : (
+                            <p className="rounded-lg border border-dashed border-border/80 px-4 py-3 text-xs text-muted-foreground">
+                              本月暂无任务
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </section>
+                  );
+                })}
                 {filteredModelTasks.length === 0 && (
                   <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
-                    <Search className="h-8 w-8 mb-2 opacity-50" />
+                    <Search className="mb-2 h-8 w-8 opacity-50" />
                     <p>没有找到匹配的型号任务</p>
                   </div>
                 )}
-              </>
+              </div>
             )}
 
             {/* 其它任务列表 */}
