@@ -85,6 +85,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { AppShell } from "@/components/app-shell";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { caseTagOptions, type TypicalCaseRecord } from "@/components/data-management/typical-case-detail-dialog";
+import { TypicalCaseDetailDialog } from "@/components/data-management/typical-case-detail-dialog";
 
 // 第一行标签页 - 基本不需要更改的数据
 const primaryTabs = [
@@ -366,29 +369,15 @@ const caseChapters: CaseChapter[] = [
   { ata: "7X", name: "发动机", lrus: ["发动机振动", "EGT超温", "滑油系统"] },
 ];
 
-// 已保存并标记的典型故障案例（关联故障案例分析结果）
-interface TypicalCase {
-  id: string;
-  ata: string;
-  lru: string;
-  title: string;
-  registration: string;
-  airline: string;
-  severity: "high" | "medium" | "low";
-  savedDate: string;
-  occurrences: number;
-  summary: string;
-  analysisId: string;
-}
-
-const typicalCaseData: TypicalCase[] = [
-  { id: "TC-2026-001", ata: "21", lru: "换热器", title: "R PACK FAULT", registration: "B-658H", airline: "中国国际航空", severity: "high", savedDate: "2026-05-13", occurrences: 5, summary: "过站检查发现EICAS : L PACK OVHT。", analysisId: "FA-2026-0156" },
-  { id: "TC-2026-002", ata: "21", lru: "压气机", title: "R PACK FAULT", registration: "B-658R", airline: "中国国际航空", severity: "high", savedDate: "2026-05-28", occurrences: 5, summary: "哈尔滨过站，机组反馈落地后报EICAS : R PACK FAULT，客舱有异响。", analysisId: "FA-2026-0151" },
-  { id: "TC-2026-003", ata: "29", lru: "EDP", title: "EDP壳体回油滤压差指示器弹出", registration: "B-651S", airline: "成都航空", severity: "medium", savedDate: "2026-05-09", occurrences: 6, summary: "更换左发EDP壳体回油滤，5月16日清洗EDP1A至EDP壳体回油滤之间的管路。", analysisId: "FA-2026-0139" },
-  { id: "TC-2026-004", ata: "29", lru: "液压渗漏", title: "2号液压油量泄漏至22%", registration: "B-655T", airline: "江西航空", severity: "high", savedDate: "2026-04-15", occurrences: 2, summary: "过站检查发现机身排液口泄漏液压油，2号液压系统油量22%，落地后出现HYD 2 QTY LO信息。", analysisId: "FA-2026-0137" },
-  { id: "TC-2026-005", ata: "32", lru: "刹车超温", title: "机务反馈右内轮刹车温度高，稳定在200摄氏度，检查CMS信息有R IB BTS:OPEN/SHORT/OUT OF RANGE", registration: "B-655A", airline: "南方航空", severity: "medium", savedDate: "2026-06-24", occurrences: 7, summary: "6月25日参考AMM手册更换右内刹车传感器和右内温度传感器线束。测试正常", analysisId: "FA-2026-0131" },
-  { id: "TC-2026-006", ata: "36", lru: "HPV", title: "航后检查有CMS: BAS:RIGHT BLEED LOW PRESS-HPV2 FAIL CLOSED历史信息", registration: "B-657N", airline: "南方航空", severity: "medium", savedDate: "2026-05-18", occurrences: 4, summary: "参考FIM手册测量相关导线连接正常，人工作动HPV有轻微卡阻，更换右发HPV，测试正常。", analysisId: "FA-2026-0119" },
-  { id: "TC-2026-007", ata: "49", lru: "SCV", title: "航前出港后APU引气故障，报：SCV POSITION FAILED, APU SCV LVDT EXCEEDS OPEN LIMIT", registration: "B-658U", airline: "东方航空", severity: "high", savedDate: "2026-06-17", occurrences: 3, summary: "发动机引气打开后，SCV仍保持全开开度，报APU BLEED FAULT,后重置引气开关，SCV位置卡滞在59%，故障指向明确。", analysisId: "FA-2026-0142" },
+// 典型案例默认数据；详情在案例库中独立编辑，不依赖分析流程状态。
+const typicalCaseData: TypicalCaseRecord[] = [
+  { id: "TC-2026-001", ata: "21", lru: "换热器", title: "R PACK FAULT", registration: "B-658H", airline: "中国国际航空", severity: "high", savedDate: "2026-05-13", occurrences: 5, summary: "过站检查发现EICAS : L PACK OVHT。", analysisId: "FA-2026-0156", tag: "故障监测" },
+  { id: "TC-2026-002", ata: "21", lru: "压气机", title: "R PACK FAULT", registration: "B-658R", airline: "中国国际航空", severity: "high", savedDate: "2026-05-28", occurrences: 5, summary: "哈尔滨过站，机组反馈落地后报EICAS : R PACK FAULT，客舱有异响。", analysisId: "FA-2026-0151", tag: "故障定位" },
+  { id: "TC-2026-003", ata: "29", lru: "EDP", title: "EDP壳体回油滤压差指示器弹出", registration: "B-651S", airline: "成都航空", severity: "medium", savedDate: "2026-05-09", occurrences: 6, summary: "更换左发EDP壳体回油滤，5月16日清洗EDP1A至EDP壳体回油滤之间的管路。", analysisId: "FA-2026-0139", tag: "故障定位" },
+  { id: "TC-2026-004", ata: "29", lru: "液压渗漏", title: "2号液压油量泄漏至22%", registration: "B-655T", airline: "江西航空", severity: "high", savedDate: "2026-04-15", occurrences: 2, summary: "过站检查发现机身排液口泄漏液压油，2号液压系统油量22%，落地后出现HYD 2 QTY LO信息。", analysisId: "FA-2026-0137", tag: "故障监测" },
+  { id: "TC-2026-005", ata: "32", lru: "刹车超温", title: "机务反馈右内轮刹车温度高，稳定在200摄氏度，检查CMS信息有R IB BTS:OPEN/SHORT/OUT OF RANGE", registration: "B-655A", airline: "南方航空", severity: "medium", savedDate: "2026-06-24", occurrences: 7, summary: "6月25日参考AMM手册更换右内刹车传感器和右内温度传感器线束。测试正常", analysisId: "FA-2026-0131", tag: "故障预测" },
+  { id: "TC-2026-006", ata: "36", lru: "HPV", title: "航后检查有CMS: BAS:RIGHT BLEED LOW PRESS-HPV2 FAIL CLOSED历史信息", registration: "B-657N", airline: "南方航空", severity: "medium", savedDate: "2026-05-18", occurrences: 4, summary: "参考FIM手册测量相关导线连接正常，人工作动HPV有轻微卡阻，更换右发HPV，测试正常。", analysisId: "FA-2026-0119", tag: "故障定位" },
+  { id: "TC-2026-007", ata: "49", lru: "SCV", title: "航前出港后APU引气故障，报：SCV POSITION FAILED, APU SCV LVDT EXCEEDS OPEN LIMIT", registration: "B-658U", airline: "东方航空", severity: "high", savedDate: "2026-06-17", occurrences: 3, summary: "发动机引气打开后，SCV仍保持全开开度，报APU BLEED FAULT,后重置引气开关，SCV位置卡滞在59%，故障指向明确。", analysisId: "FA-2026-0142", tag: "故障定位" },
 ];
 
 // 航司列表
@@ -591,13 +580,23 @@ export default function DataManagementPage() {
     ata: ""
   });
 
-  // 典型故障案例库筛选状态
-  const [caseAta, setCaseAta] = useState<string>("21");
+  // 典型故障案例库筛选与会话草稿状态
+  const [caseAta, setCaseAta] = useState<string>("all");
   const [caseLru, setCaseLru] = useState<string>("");
+  const [caseTag, setCaseTag] = useState<string>("all");
+  const [caseRecords, setCaseRecords] = useState<TypicalCaseRecord[]>(typicalCaseData);
+  const [selectedTypicalCase, setSelectedTypicalCase] = useState<TypicalCaseRecord | null>(null);
 
-  const selectedCaseChapter = caseChapters.find((c) => c.ata === caseAta);
-  const filteredCases = typicalCaseData.filter(
-    (c) => c.ata === caseAta && (caseLru === "" || c.lru === caseLru),
+  const availableCaseLrus = caseAta === "all"
+    ? Array.from(new Set(caseRecords.map((record) => record.lru)))
+    : caseChapters.find((chapter) => chapter.ata === caseAta)?.lrus ?? [];
+  const baseFilteredCases = caseRecords.filter(
+    (record) =>
+      (caseAta === "all" || record.ata === caseAta) &&
+      (caseLru === "" || record.lru === caseLru),
+  );
+  const filteredCases = baseFilteredCases.filter(
+    (record) => caseTag === "all" || record.tag === caseTag,
   );
 
   // API 管理状态
@@ -2300,154 +2299,93 @@ export default function DataManagementPage() {
 
         {/* 典型故障案例库 */}
         {activeTab === "casebase" && (
-          <div className="space-y-4">
-            {/* ATA章节筛选 */}
+          <div className="flex flex-col gap-4">
             <Card className="border border-border">
-              <CardContent className="p-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="flex items-center gap-1.5 text-sm font-medium text-foreground mr-1 shrink-0">
-                    <Layers className="h-4 w-4 text-primary" />
-                    ATA章节
+              <CardContent className="flex flex-col gap-4 p-4">
+                <div className="flex flex-col gap-2 md:flex-row md:items-start">
+                  <span className="flex min-w-28 items-center gap-2 pt-1 text-sm font-medium text-foreground">
+                    <Layers className="size-4 text-primary" />ATA 章节
                   </span>
-                  {caseChapters.map((chapter) => {
-                    const count = typicalCaseData.filter((c) => c.ata === chapter.ata).length;
-                    const isActive = caseAta === chapter.ata;
-                    return (
-                      <Button
-                        key={chapter.ata}
-                        variant={isActive ? "default" : "outline"}
-                        size="sm"
-                        className="gap-1.5"
-                        onClick={() => {
-                          setCaseAta(chapter.ata);
-                          setCaseLru("");
-                        }}
-                      >
-                        <span className="font-mono">{chapter.ata}</span>
-                        {chapter.name}
-                        <Badge
-                          variant="secondary"
-                          className={`ml-1 h-5 min-w-5 px-1 ${isActive ? "bg-primary-foreground/20 text-primary-foreground" : ""}`}
-                        >
-                          {count}
-                        </Badge>
-                      </Button>
-                    );
-                  })}
+                  <ToggleGroup type="single" variant="outline" size="sm" className="flex flex-wrap gap-2" value={caseAta} onValueChange={(value) => { setCaseAta(value || "all"); setCaseLru(""); }} aria-label="按 ATA 章节筛选">
+                    <ToggleGroupItem value="all" aria-label="全部 ATA 章节">全部</ToggleGroupItem>
+                    {caseChapters.map((chapter) => {
+                      const count = caseRecords.filter((record) => record.ata === chapter.ata).length;
+                      return (
+                        <ToggleGroupItem key={chapter.ata} value={chapter.ata} className="gap-1.5">
+                          <span className="font-mono">{chapter.ata}</span>{chapter.name}<Badge variant="secondary">{count}</Badge>
+                        </ToggleGroupItem>
+                      );
+                    })}
+                  </ToggleGroup>
+                </div>
+                <div className="flex flex-col gap-2 md:flex-row md:items-start">
+                  <span className="flex min-w-28 items-center gap-2 pt-1 text-sm font-medium text-foreground">
+                    <Wrench className="size-4 text-primary" />LRU
+                  </span>
+                  <ToggleGroup type="single" variant="outline" size="sm" className="flex flex-wrap gap-2" value={caseLru || "all"} onValueChange={(value) => setCaseLru(value === "all" ? "" : value)} aria-label="按 LRU 筛选">
+                    <ToggleGroupItem value="all">全部</ToggleGroupItem>
+                    {availableCaseLrus.map((lru) => (
+                      <ToggleGroupItem key={lru} value={lru}>{lru}</ToggleGroupItem>
+                    ))}
+                  </ToggleGroup>
+                </div>
+                <div className="flex flex-col gap-2 md:flex-row md:items-start">
+                  <span className="flex min-w-28 items-center gap-2 pt-1 text-sm font-medium text-foreground">
+                    <Tags className="size-4 text-primary" />标签
+                  </span>
+                  <ToggleGroup type="single" variant="outline" size="sm" className="flex flex-wrap gap-2" value={caseTag} onValueChange={(value) => setCaseTag(value || "all")} aria-label="按健康管理层级筛选">
+                    <ToggleGroupItem value="all">全部</ToggleGroupItem>
+                    {caseTagOptions.map((tag) => (
+                      <ToggleGroupItem key={tag} value={tag}>{tag}</ToggleGroupItem>
+                    ))}
+                  </ToggleGroup>
                 </div>
               </CardContent>
             </Card>
 
-            {/* LRU/典型故障筛选 */}
             <Card className="border border-border">
-              <CardContent className="p-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="flex items-center gap-1.5 text-sm font-medium text-foreground mr-1 shrink-0">
-                    <Wrench className="h-4 w-4 text-primary" />
-                    LRU / 典型故障
-                  </span>
-                  <Button
-                    variant={caseLru === "" ? "default" : "outline"}
-                    size="sm"
-                    onClick={() => setCaseLru("")}
-                  >
-                    全部
-                  </Button>
-                  {selectedCaseChapter?.lrus.map((lru) => {
-                    const count = typicalCaseData.filter(
-                      (c) => c.ata === caseAta && c.lru === lru,
-                    ).length;
-                    return (
-                      <Button
-                        key={lru}
-                        variant={caseLru === lru ? "default" : "outline"}
-                        size="sm"
-                        className="gap-1.5"
-                        onClick={() => setCaseLru(lru)}
-                      >
-                        {lru}
-                        {count > 0 && (
-                          <Badge
-                            variant="secondary"
-                            className={`ml-1 h-5 min-w-5 px-1 ${caseLru === lru ? "bg-primary-foreground/20 text-primary-foreground" : ""}`}
-                          >
-                            {count}
-                          </Badge>
-                        )}
-                      </Button>
-                    );
-                  })}
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* 案例列表 */}
-            <Card className="border border-border">
-              <CardHeader className="border-b border-border py-3 px-4">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <Bookmark className="h-4 w-4 text-primary" />
-                    已标记典型案例
-                    <span className="text-sm font-normal text-muted-foreground">
-                      共 {filteredCases.length} 个
-                    </span>
+              <CardHeader className="border-b border-border px-4 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <Bookmark className="size-4 text-primary" />典型故障案例
+                    <span className="text-sm font-normal text-muted-foreground">共 {filteredCases.length} 个</span>
                   </CardTitle>
+                  <span className="text-xs text-muted-foreground">案例详情独立编辑 · 不进入分析流程</span>
                 </div>
               </CardHeader>
               <CardContent className="p-4">
                 {filteredCases.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-12 text-center text-muted-foreground">
-                    <BookOpen className="h-10 w-10 mb-3 opacity-40" />
-                    <p className="text-sm">该 LRU / 典型故障下暂无已标记的典型案例</p>
+                    <BookOpen className="mb-3 size-10 opacity-40" />
+                    <p className="text-sm">当前筛选条件下暂无典型故障案例</p>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                    {filteredCases.map((c) => (
-                      <div
-                        key={c.id}
-                        className="border border-border rounded-lg p-4 hover:border-primary/50 hover:shadow-sm transition-all flex flex-col gap-3"
-                      >
+                  <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                    {filteredCases.map((record) => (
+                      <article key={record.id} className="flex flex-col gap-3 rounded-lg border border-border p-4 transition-colors hover:border-primary/50">
                         <div className="flex items-start justify-between gap-2">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <Badge variant="outline" className="bg-purple-50 text-purple-600 font-mono">
-                              {c.ata}
-                            </Badge>
-                            <Badge variant="outline" className="bg-amber-50 text-amber-700">
-                              <Wrench className="h-3 w-3 mr-1" />
-                              {c.lru}
-                            </Badge>
-                            {getSeverityBadge(c.severity)}
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Badge variant="outline" className="font-mono">ATA {record.ata}</Badge>
+                            <Badge variant="secondary"><Wrench className="mr-1 size-3" />{record.lru}</Badge>
+                            <Badge variant="outline">{record.tag ?? "待标注"}</Badge>
+                            {getSeverityBadge(record.severity)}
                           </div>
-                          <span className="font-mono text-xs text-muted-foreground shrink-0">{c.id}</span>
+                          <span className="shrink-0 font-mono text-xs text-muted-foreground">{record.id}</span>
                         </div>
-                        <h4 className="font-medium text-foreground text-pretty leading-relaxed">{c.title}</h4>
-                        <p className="text-sm text-muted-foreground leading-relaxed line-clamp-2">{c.summary}</p>
-                        <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                          <span className="flex items-center gap-1">
-                            <Database className="h-3 w-3" />
-                            {c.registration} · {c.airline}
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <History className="h-3 w-3" />
-                            发生 {c.occurrences} 次
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <Calendar className="h-3 w-3" />
-                            {c.savedDate}
-                          </span>
+                        <h3 className="font-medium leading-relaxed text-foreground text-pretty">{record.title}</h3>
+                        <p className="line-clamp-2 text-sm leading-relaxed text-muted-foreground">{record.analysisResult ?? record.summary}</p>
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+                          <span className="flex items-center gap-1"><Database className="size-3" />{record.registration} · {record.airline}</span>
+                          <span className="flex items-center gap-1"><History className="size-3" />发生 {record.occurrences} 次</span>
+                          <span className="flex items-center gap-1"><Calendar className="size-3" />{record.savedDate}</span>
                         </div>
-                        <div className="flex items-center justify-between border-t border-border pt-3 mt-auto">
-                          <span className="text-xs text-muted-foreground">
-                            关联分析：<span className="font-mono text-foreground">{c.analysisId}</span>
-                          </span>
-                          <Link href={`/task-management?analysisId=${c.analysisId}`}>
-                            <Button variant="outline" size="sm" className="gap-1 h-7">
-                              <ExternalLink className="h-3.5 w-3.5" />
-                              查看分析结果
-                            </Button>
-                          </Link>
+                        <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
+                          <span className="text-xs text-muted-foreground">来源分析：<span className="font-mono text-foreground">{record.analysisId}</span> · 仅作溯源</span>
+                          <Button variant="outline" size="sm" className="gap-1" onClick={() => setSelectedTypicalCase(record)}>
+                            <Edit className="size-4" />编辑案例详情
+                          </Button>
                         </div>
-                      </div>
+                      </article>
                     ))}
                   </div>
                 )}
@@ -2456,6 +2394,12 @@ export default function DataManagementPage() {
           </div>
         )}
       </main>
+
+      <TypicalCaseDetailDialog
+        record={selectedTypicalCase}
+        onOpenChange={(open) => { if (!open) setSelectedTypicalCase(null); }}
+        onSave={(updatedRecord) => setCaseRecords((records) => records.map((record) => record.id === updatedRecord.id ? updatedRecord : record))}
+      />
 
       {/* API配置对话框 */}
       <Dialog open={apiDialogOpen} onOpenChange={setApiDialogOpen}>
